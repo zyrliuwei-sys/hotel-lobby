@@ -1116,7 +1116,7 @@
   "hotel.faq.one.question": "Can I generate the duet video on this page?",
   "hotel.faq.one.answer": "Yes. Sign in, upload one photo for each side and press Generate. The scene is ready in under a minute and the finished video in about 3–5 minutes. Each video uses credits.",
   "hotel.faq.two.question": "What happens to my photos?",
-  "hotel.faq.two.answer": "When you press Generate, your two photos are resized in your browser and sent to our AI provider (fal.ai) to create the scene and the video. They are not uploaded before you press Generate. Only use photos you have permission to use.",
+  "hotel.faq.two.answer": "When you press Generate, your two photos are resized in your browser, checked by an automated safety service (SeeAPI) and sent to our AI provider (fal.ai) to create the scene and the video. They are not uploaded before you press Generate. Only use photos you have permission to use.",
   "hotel.faq.three.question": "Can I make the duet with two separate photos?",
   "hotel.faq.three.answer": "Yes. Use one clear reference for each person, with A on the left and B on the right. Identity preservation depends on the generator and photos, so inspect the result.",
   "hotel.faq.four.question": "Why do the faces or positions change in my result?",
@@ -1159,7 +1159,7 @@
   "settings.videos.status_failed": "Failed — credits refunded",
   "settings.videos.prev": "Previous",
   "settings.videos.next": "Next",
-  "hotel.create.direction_blocked": "This styling note isn't allowed. Please keep it family-friendly — no sexual or suggestive content.",
+  "hotel.create.direction_blocked": "This styling note isn't allowed. Please keep it family-friendly.",
   "admin.nav.indexnow": "IndexNow",
   "admin.indexnow.title": "IndexNow",
   "admin.indexnow.description": "Tell Bing, Yandex and other IndexNow search engines about new or changed pages right away instead of waiting for their crawlers.",
@@ -1342,5 +1342,11 @@
   "admin.settings.fields.seeapi_base_url": "Base URL",
   "admin.settings.fields.seeapi_api_key": "API Key",
   "admin.settings.tips.seeapi_base_url": "Use https://api.seeapi.com. Test checks authentication through the credits endpoint without creating a generation task.",
-  "admin.settings.tips.seeapi_api_key": "Create a key at https://www.seeapi.com/keys/?tab=api-keys. Saved keys are masked; leave the masked value unchanged to keep the current key."
+  "admin.settings.tips.seeapi_api_key": "Create a key at https://www.seeapi.com/keys/?tab=api-keys. Saved keys are masked; leave the masked value unchanged to keep the current key.",
+  "hotel.create.photo_blocked": "This photo didn't pass our safety check. Please choose a different one.",
+  "hotel.create.content_blocked": "This scene didn't pass our safety check. Please make a new one.",
+  "hotel.create.result_blocked": "the result didn't pass our safety check. Your credits have been refunded automatically.",
+  "hotel.create.check_failed": "We couldn't finish the safety check, so nothing was charged. Use clear photos at least 300 px on each side, or try again in a few minutes.",
+  "syntx.generator.result_blocked": "The video didn't pass our safety check. Your credits have been refunded.",
+  "admin.settings.fields.nsfw_screening_enabled": "NSFW screening (SeeAPI)"
 }

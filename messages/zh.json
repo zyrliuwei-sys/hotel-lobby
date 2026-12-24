@@ -1116,7 +1116,7 @@
   "hotel.faq.one.question": "这个页面可以直接生成对唱视频吗？",
   "hotel.faq.one.answer": "可以。登录后左右各上传一张照片，点击「生成」即可。场景图不到一分钟完成，最终视频大约需要 3–5 分钟。每个视频会消耗积分。",
   "hotel.faq.two.question": "我的照片会被怎么处理？",
-  "hotel.faq.two.answer": "点击「生成」后，两张照片会先在你的浏览器里压缩，再发送给我们的 AI 服务商（fal.ai）用于合成场景和生成视频。点击「生成」之前照片不会上传。请只使用你有权使用的照片。",
+  "hotel.faq.two.answer": "点击「生成」后，两张照片会先在你的浏览器里压缩，经自动安全检测服务（SeeAPI）检查，再发送给我们的 AI 服务商（fal.ai）用于合成场景和生成视频。点击「生成」之前照片不会上传。请只使用你有权使用的照片。",
   "hotel.faq.three.question": "两张分开拍的照片也能用吗？",
   "hotel.faq.three.answer": "可以，这正是本页面的设计场景。为每个人各选一张清晰参考图，并明确 A 在左、B 在右。人物特征能否保持，仍取决于生成模型和照片质量，因此要仔细检查最终结果。",
   "hotel.faq.four.question": "生成后人脸或左右位置发生变化怎么办？",
@@ -1159,7 +1159,7 @@
   "settings.videos.status_failed": "生成失败，积分已退回",
   "settings.videos.prev": "上一页",
   "settings.videos.next": "下一页",
-  "hotel.create.direction_blocked": "这条造型要求不被允许。请保持内容健康，不要包含性暗示或色情内容。",
+  "hotel.create.direction_blocked": "这条造型要求不被允许，请保持内容健康、适合全家观看。",
   "admin.nav.indexnow": "IndexNow",
   "admin.indexnow.title": "IndexNow",
   "admin.indexnow.description": "页面新增或更新后，立即通知 Bing、Yandex 等支持 IndexNow 的搜索引擎，不用等爬虫自己发现。",
@@ -1342,5 +1342,11 @@
   "admin.settings.fields.seeapi_base_url": "Base URL",
   "admin.settings.fields.seeapi_api_key": "API 密钥",
   "admin.settings.tips.seeapi_base_url": "使用 https://api.seeapi.com。测试只通过积分接口验证身份，不会创建生成任务。",
-  "admin.settings.tips.seeapi_api_key": "在 https://www.seeapi.com/keys/?tab=api-keys 创建密钥。已保存的密钥会被遮盖，保持不变即沿用当前密钥。"
+  "admin.settings.tips.seeapi_api_key": "在 https://www.seeapi.com/keys/?tab=api-keys 创建密钥。已保存的密钥会被遮盖，保持不变即沿用当前密钥。",
+  "hotel.create.photo_blocked": "这张照片未通过安全检测，请换一张照片。",
+  "hotel.create.content_blocked": "这个场景未通过安全检测，请重新制作。",
+  "hotel.create.result_blocked": "生成结果未通过安全检测，积分已自动退回。",
+  "hotel.create.check_failed": "安全检测未能完成，本次没有扣除积分。请使用每边至少 300 像素的清晰照片，或过几分钟再试。",
+  "syntx.generator.result_blocked": "视频未通过安全检测，积分已退回。",
+  "admin.settings.fields.nsfw_screening_enabled": "NSFW 内容检测（SeeAPI）"
 }

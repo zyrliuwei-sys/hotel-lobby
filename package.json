@@ -25,6 +25,7 @@
     "format:check": "prettier --check .",
     "prepare": "husky",
     "test:footer-badges": "node --import tsx --test tests/footer-badges.test.tsx tests/footer-badges-storage.test.ts tests/footer-badge-automation.test.ts",
+    "test:nsfw": "node --import tsx --test tests/nsfw-screening.test.ts",
     "test:footer-badges:d1": "BADGES_D1=1 node --import tsx --test tests/footer-badges-storage.test.ts"
   },
   "lint-staged": {

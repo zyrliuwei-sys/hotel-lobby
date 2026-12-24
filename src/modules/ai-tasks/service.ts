@@ -153,18 +153,32 @@ export async function mergeTaskInfo(
   taskId: string,
   patch: Record<string, unknown>
 ) {
-  const task = await findTask(taskId);
-  if (!task) throw new Error('Task not found');
-  let info: Record<string, unknown> = {};
-  try {
-    info = task.taskInfo ? JSON.parse(task.taskInfo as string) : {};
-  } catch {
-    // Ignore parse errors
+  // Written only if nobody changed it since the read, so concurrent polls
+  // can't drop each other's fields (e.g. a provider request id).
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const task = await findTask(taskId);
+    if (!task) throw new Error('Task not found');
+    let info: Record<string, unknown> = {};
+    try {
+      info = task.taskInfo ? JSON.parse(task.taskInfo as string) : {};
+    } catch {
+      // Ignore parse errors
+    }
+    const updated = await db()
+      .update(aiTask)
+      .set({ taskInfo: JSON.stringify({ ...info, ...patch }) })
+      .where(
+        and(
+          eq(aiTask.id, taskId),
+          task.taskInfo === null
+            ? isNull(aiTask.taskInfo)
+            : eq(aiTask.taskInfo, task.taskInfo)
+        )
+      )
+      .returning({ id: aiTask.id });
+    if (updated.length > 0) return;
   }
-  await db()
-    .update(aiTask)
-    .set({ taskInfo: JSON.stringify({ ...info, ...patch }) })
-    .where(eq(aiTask.id, taskId));
+  throw new Error('Task info is being updated, try again');
 }
 
 /**

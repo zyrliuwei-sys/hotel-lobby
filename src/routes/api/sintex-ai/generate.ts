@@ -11,6 +11,10 @@ import {
   updateTask,
 } from '@/modules/ai-tasks/service';
 import { getAllConfigs } from '@/modules/config/service';
+import {
+  SAFETY_CHECK_FAILED,
+  screenUserInput,
+} from '@/modules/content-safety/nsfw';
 import { screenPrompt } from '@/modules/content-safety/service';
 import { hasPermission } from '@/modules/rbac/service';
 import {
@@ -43,6 +47,19 @@ async function POST({ request }: { request: Request }) {
       return respErr('GENERATION_UNAVAILABLE', { status: 503 });
     if (!(await screenPrompt(input.prompt, configs)).allowed)
       return respErr('PROMPT_BLOCKED', { status: 400 });
+    // Before the task exists, so refused input never costs credits.
+    const refused = await screenUserInput(
+      {
+        text: input.prompt,
+        photos: input.imageData ? [input.imageData] : [],
+      },
+      configs,
+      { userId: session.user.id }
+    );
+    if (refused)
+      return respErr(refused, {
+        status: refused === SAFETY_CHECK_FAILED ? 503 : 400,
+      });
     const isAdmin = await hasPermission(session.user.id, 'admin.*');
     const task = await createTask({
       userId: session.user.id,

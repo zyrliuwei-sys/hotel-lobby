@@ -22,6 +22,11 @@ import {
   updateTask,
 } from '@/modules/ai-tasks/service';
 import { getAllConfigs } from '@/modules/config/service';
+import {
+  CONTENT_BLOCKED,
+  PHOTO_BLOCKED,
+  screenUserInput,
+} from '@/modules/content-safety/nsfw';
 import { getBalance } from '@/modules/credits/service';
 import {
   claimPreview,
@@ -92,6 +97,16 @@ async function POST({ request }: { request: Request }) {
     if (!configs.fal_api_key) return respErr('Generation is not configured');
     const motionVideoUrl = motionVideoFor(configs, length);
     if (!motionVideoUrl) return respErr('Reference video is not configured');
+
+    // Older previews were made before stills were screened.
+    const refused = await screenUserInput(
+      { photos: [preview.sceneImageUrl] },
+      configs,
+      { userId }
+    );
+    if (refused) {
+      return respErr(refused === PHOTO_BLOCKED ? CONTENT_BLOCKED : refused);
+    }
 
     const task = await createTask({
       userId,

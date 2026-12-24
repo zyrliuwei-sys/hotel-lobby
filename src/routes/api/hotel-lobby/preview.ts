@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { FalProvider } from '@/core/ai';
 import { getAuth } from '@/core/auth';
 import { getAllConfigs } from '@/modules/config/service';
+import { screenUserInput } from '@/modules/content-safety/nsfw';
 import { screenPrompt } from '@/modules/content-safety/service';
 import {
   countAllPreviews,
@@ -150,6 +151,13 @@ async function POST({ request }: { request: Request }) {
     if (!quota.left) {
       return withDevice(respErr(quota.reason!), ids, request);
     }
+
+    const refused = await screenUserInput(
+      { text: input.direction, photos: input.photos },
+      configs,
+      { userId }
+    );
+    if (refused) return withDevice(respErr(refused), ids, request);
 
     // Free stills default to the cheapest tier (~10× under high); the paid
     // animate step re-renders them at high quality first.

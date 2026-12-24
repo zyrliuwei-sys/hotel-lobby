@@ -130,6 +130,16 @@ type DuetPreview = {
 
 const DIRECTION_BLOCKED = 'DIRECTION_BLOCKED';
 
+/** Readable text for the content-safety codes the API returns. */
+function safetyMessage(code?: string | null) {
+  if (code === DIRECTION_BLOCKED || code === 'PROMPT_BLOCKED')
+    return m['hotel.create.direction_blocked']();
+  if (code === 'PHOTO_BLOCKED') return m['hotel.create.photo_blocked']();
+  if (code === 'CONTENT_BLOCKED') return m['hotel.create.content_blocked']();
+  if (code === 'SAFETY_CHECK_FAILED') return m['hotel.create.check_failed']();
+  return null;
+}
+
 type Saved = { previewId?: string; taskId?: string; at: number };
 const SAVED_KEY = 'hl-duet';
 const SAVED_TTL = 3 * 24 * 60 * 60 * 1000;
@@ -564,16 +574,17 @@ export function HotelLobbyPage() {
     (!!taskId && task?.status !== 'success' && task?.status !== 'failed');
   const running = previewRunning || taskRunning;
   const paidError = (e: Error | null) =>
-    e?.message === INSUFFICIENT_CREDITS ? null : e?.message;
-  const blockedNote =
-    [generate.error, animate.error].some(
-      (e) => e?.message === DIRECTION_BLOCKED
-    ) && m['hotel.create.direction_blocked']();
+    e?.message === INSUFFICIENT_CREDITS
+      ? null
+      : (safetyMessage(e?.message) ?? e?.message);
   const error =
-    (blockedNote || null) ??
     paidError(generate.error) ??
     paidError(animate.error) ??
-    (task?.status === 'failed' ? m['hotel.create.video_failed']() : null) ??
+    (task?.status === 'failed'
+      ? task.error === 'CONTENT_BLOCKED'
+        ? m['hotel.create.result_blocked']()
+        : m['hotel.create.video_failed']()
+      : null) ??
     null;
   // The inline status line is easy to miss below the button; also toast.
   useEffect(() => {

@@ -14,6 +14,7 @@ import {
   updateTask,
 } from '@/modules/ai-tasks/service';
 import { getAllConfigs } from '@/modules/config/service';
+import { screenUserInput } from '@/modules/content-safety/nsfw';
 import { screenPrompt } from '@/modules/content-safety/service';
 import { getBalance } from '@/modules/credits/service';
 import { hasPermission } from '@/modules/rbac/service';
@@ -63,6 +64,16 @@ async function POST({ request }: { request: Request }) {
     if (!configs.fal_api_key) return respErr('Generation is not configured');
     const motionVideoUrl = motionVideoFor(configs, length);
     if (!motionVideoUrl) return respErr('Reference video is not configured');
+
+    // Before the task exists, so refused input never costs credits.
+    const refused = await screenUserInput(
+      { text: direction, photos },
+      configs,
+      {
+        userId: session.user.id,
+      }
+    );
+    if (refused) return respErr(refused);
 
     const prompt = buildScenePrompt(direction, size);
     const task = await createTask({

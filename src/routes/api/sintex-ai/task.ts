@@ -2,8 +2,18 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import { AIMediaType, FalProvider } from '@/core/ai';
 import { getAuth } from '@/core/auth';
-import { AITaskStatus, findTask, updateTask } from '@/modules/ai-tasks/service';
+import {
+  AITaskStatus,
+  findTask,
+  mergeTaskInfo,
+  updateTask,
+} from '@/modules/ai-tasks/service';
 import { getAllConfigs } from '@/modules/config/service';
+import {
+  checkGeneratedMedia,
+  CONTENT_BLOCKED,
+  SAFETY_CHECK_FAILED,
+} from '@/modules/content-safety/nsfw';
 import { respData, respErr } from '@/lib/resp';
 
 import { isAllowedVideoUrl, isSintexTask, taskView } from './-shared';
@@ -57,7 +67,29 @@ async function GET({ request }: { request: Request }) {
       status === AITaskStatus.FAILED ||
       (status === AITaskStatus.SUCCESS &&
         (!payload?.video?.url || !isAllowedVideoUrl(payload.video.url)));
-    const nextStatus = failed ? AITaskStatus.FAILED : status;
+    let nextStatus = failed ? AITaskStatus.FAILED : status;
+    let failure = 'GENERATION_FAILED';
+    // Nobody sees the video until it passes the NSFW check.
+    if (nextStatus === AITaskStatus.SUCCESS) {
+      const { verdict, state } = await checkGeneratedMedia(
+        {
+          kind: 'video',
+          url: payload!.video!.url!,
+          key: task.id,
+          state: JSON.parse(task.taskInfo || '{}').nsfwCheck,
+        },
+        configs,
+        { taskId: task.id, userId: task.userId }
+      );
+      if (verdict === 'pending') {
+        await mergeTaskInfo(task.id, { nsfwCheck: state });
+        return respData(taskView(task));
+      }
+      if (verdict !== 'passed') {
+        nextStatus = AITaskStatus.FAILED;
+        failure = verdict === 'blocked' ? CONTENT_BLOCKED : SAFETY_CHECK_FAILED;
+      }
+    }
     // A queued response may arrive after another poll has observed progress.
     if (
       !terminal &&
@@ -68,11 +100,12 @@ async function GET({ request }: { request: Request }) {
       taskId: task.id,
       status: nextStatus,
       expectedStatus: task.status,
-      taskResult: failed
-        ? { error: 'GENERATION_FAILED' }
-        : terminal
-          ? result.taskResult
-          : undefined,
+      taskResult:
+        nextStatus === AITaskStatus.FAILED
+          ? { error: failure }
+          : terminal
+            ? result.taskResult
+            : undefined,
     });
     return respData(taskView((await findTask(task.id))!));
   } catch (error) {

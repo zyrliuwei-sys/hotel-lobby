@@ -173,6 +173,13 @@ export function SintexAiPage({ roadDude }: { roadDude?: RoadDudePreset }) {
     if (error === 'GENERATION_UNAVAILABLE')
       return m['syntx.generator.unavailable']();
     if (error === 'PROMPT_BLOCKED') return m['syntx.generator.blocked']();
+    if (error === 'PHOTO_BLOCKED') return m['hotel.create.photo_blocked']();
+    if (error === 'CONTENT_BLOCKED')
+      return m['syntx.generator.result_blocked']();
+    if (error === 'SAFETY_CHECK_FAILED')
+      return task?.error
+        ? m['syntx.generator.failed']()
+        : m['hotel.create.check_failed']();
     if (error === 'POLL_RETRY') return m['syntx.generator.poll_retry']();
     if (error === 'INVALID_INPUT') return m['syntx.generator.invalid']();
     return m['syntx.generator.failed']();

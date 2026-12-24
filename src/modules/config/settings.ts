@@ -934,6 +934,15 @@ export function getSettings(): Setting[] {
       defaultValue: 'true',
     },
     {
+      name: 'nsfw_screening_enabled',
+      title: 'NSFW screening (SeeAPI)',
+      type: 'switch',
+      tip: 'Check prompts, uploaded photos, generated stills and finished videos with SeeAPI. Uses the SeeAPI key; skipped while it is empty.',
+      group: 'hotel_lobby',
+      tab: 'ai',
+      defaultValue: 'true',
+    },
+    {
       name: 'hotel_lobby_motion_video_url',
       title: '8-second reference video URL',
       type: 'text',

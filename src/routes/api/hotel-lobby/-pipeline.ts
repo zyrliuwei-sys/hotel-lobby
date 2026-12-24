@@ -31,6 +31,13 @@ import {
   mergeTaskInfo,
   updateTask,
 } from '@/modules/ai-tasks/service';
+import { getAllConfigs } from '@/modules/config/service';
+import {
+  checkGeneratedMedia,
+  CONTENT_BLOCKED,
+  SAFETY_CHECK_FAILED,
+  type MediaCheckState,
+} from '@/modules/content-safety/nsfw';
 import {
   PreviewStatus,
   updatePreview,
@@ -228,6 +235,8 @@ type Info = {
   error?: string;
   persistAttempts?: number;
   motionClaimedAt?: number;
+  /** NSFW check in progress on the scene or the finished video. */
+  nsfwCheck?: MediaCheckState | null;
 };
 
 function parseJson<T>(value: unknown): T {
@@ -354,6 +363,34 @@ async function fail(taskId: string, message: string) {
 }
 
 /**
+ * NSFW-check a generated file before it moves on. True = passed; otherwise the
+ * check is still running (asked again next poll) or the task was failed and
+ * refunded, blocked or not verifiable.
+ */
+async function passesCheck(
+  task: { id: string; userId: string },
+  kind: MediaCheckState['kind'],
+  url: string,
+  saved: MediaCheckState | null | undefined
+) {
+  const { verdict, state } = await checkGeneratedMedia(
+    { kind, url, key: task.id, state: saved },
+    await getAllConfigs(),
+    { taskId: task.id, userId: task.userId }
+  );
+  if (verdict === 'passed') return true;
+  if (verdict === 'pending') {
+    await mergeTaskInfo(task.id, { nsfwCheck: state });
+  } else {
+    await fail(
+      task.id,
+      verdict === 'blocked' ? CONTENT_BLOCKED : SAFETY_CHECK_FAILED
+    );
+  }
+  return false;
+}
+
+/**
  * Advance a pipeline task by one poll. Safe to call repeatedly/concurrently.
  */
 export async function advance(taskId: string, provider: FalProvider) {
@@ -376,11 +413,12 @@ export async function advance(taskId: string, provider: FalProvider) {
         if (!sceneImageUrl) {
           await fail(taskId, 'Scene image generation returned no image');
         } else if (
-          await claimTaskStatus(
+          (await passesCheck(task, 'image', sceneImageUrl, info.nsfwCheck)) &&
+          (await claimTaskStatus(
             taskId,
             AITaskStatus.PENDING,
             AITaskStatus.PROCESSING
-          )
+          ))
         ) {
           // A failed submit is final, network error or not: no fal job was
           // (knowingly) started, so refund now rather than wait it out.
@@ -406,11 +444,19 @@ export async function advance(taskId: string, provider: FalProvider) {
       if (res.taskStatus === FalStatus.FAILED) {
         await fail(taskId, 'Motion transfer failed');
       } else if (res.taskStatus === FalStatus.SUCCESS) {
-        await updateTask({
-          taskId,
-          status: AITaskStatus.SUCCESS,
-          taskResult: await persistVideo(taskId, res.taskResult),
-        });
+        const videoUrl: string | undefined = res.taskResult?.video?.url;
+        if (!videoUrl) {
+          await fail(taskId, 'Motion transfer returned no video');
+        } else if (
+          // Checked before it is copied to R2 or shown to anyone.
+          await passesCheck(task, 'video', videoUrl, info.nsfwCheck)
+        ) {
+          await updateTask({
+            taskId,
+            status: AITaskStatus.SUCCESS,
+            taskResult: await persistVideo(taskId, res.taskResult),
+          });
+        }
       }
     } else if (
       task.status === AITaskStatus.PROCESSING &&
@@ -438,12 +484,32 @@ export async function advancePreview(row: PreviewRow, provider: FalProvider) {
   if (row.status !== PreviewStatus.PENDING || !row.requestId) return;
   try {
     const url = await queryScene(provider, row.requestId);
-    if (url) {
-      await updatePreview(row.id, {
-        status: PreviewStatus.SUCCESS,
-        sceneImageUrl: url,
-      });
+    if (!url) return;
+    // No column to keep check progress in: the fixed key resumes the same check.
+    const { verdict } = await checkGeneratedMedia(
+      {
+        kind: 'image',
+        url,
+        key: row.id,
+        state: {
+          kind: 'image',
+          attempt: 0,
+          since: new Date(row.createdAt).getTime(),
+        },
+      },
+      await getAllConfigs(),
+      { taskId: row.id, userId: row.userId }
+    );
+    if (verdict === 'pending') return;
+    if (verdict !== 'passed') {
+      throw new Error(
+        verdict === 'blocked' ? CONTENT_BLOCKED : SAFETY_CHECK_FAILED
+      );
     }
+    await updatePreview(row.id, {
+      status: PreviewStatus.SUCCESS,
+      sceneImageUrl: url,
+    });
   } catch (error: any) {
     if (isTransient(error)) return;
     await updatePreview(row.id, {

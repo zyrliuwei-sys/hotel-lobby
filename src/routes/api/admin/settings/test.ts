@@ -1,7 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { getAuth } from '@/core/auth';
-import { getAllConfigs, isMaskedConfigValue } from '@/modules/config/service';
+import {
+  assertEndpointSecretsResupplied,
+  getAllConfigs,
+  isMaskedConfigValue,
+} from '@/modules/config/service';
 import { getTestSpec, runTest } from '@/modules/config/settings-test';
 import { hasPermission } from '@/modules/rbac/service';
 import { respData, respErr } from '@/lib/resp';
@@ -37,6 +41,7 @@ async function POST({ request }: { request: Request }) {
     // falling back to saved config. Masked secrets mean "unchanged" — skip them
     // so the real saved value applies instead of the bullet placeholder.
     const configs = await getAllConfigs();
+    assertEndpointSecretsResupplied(overrides, configs);
     for (const [key, value] of Object.entries(overrides)) {
       if (typeof value === 'string' && !isMaskedConfigValue(value)) {
         configs[key] = value;

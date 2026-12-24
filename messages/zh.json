@@ -1337,5 +1337,10 @@
   "video_nav.trending": "热门视频",
   "video_nav.sintex": "文生视频与图生视频",
   "video_nav.road_dude": "翻拍皮卡司机梗",
-  "video_nav.breadcrumb": "面包屑导航"
+  "video_nav.breadcrumb": "面包屑导航",
+  "admin.settings.groups.seeapi.title": "SeeAPI",
+  "admin.settings.fields.seeapi_base_url": "Base URL",
+  "admin.settings.fields.seeapi_api_key": "API 密钥",
+  "admin.settings.tips.seeapi_base_url": "使用 https://api.seeapi.com。测试只通过积分接口验证身份，不会创建生成任务。",
+  "admin.settings.tips.seeapi_api_key": "在 https://www.seeapi.com/keys/?tab=api-keys 创建密钥。已保存的密钥会被遮盖，保持不变即沿用当前密钥。"
 }

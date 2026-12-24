@@ -1,8 +1,10 @@
 import { eq } from 'drizzle-orm';
 
 import { db } from '@/core/db';
+import { atomic } from '@/core/db/atomic';
 import { envConfigs } from '@/config';
 import { config } from '@/config/db/schema';
+import { normalizeSeeApiConfigs } from '@/config/seeapi';
 import { decryptSecret, encryptSecret, isEncryptedSecret } from '@/lib/crypto';
 
 import { getSettings } from './settings';
@@ -137,6 +139,41 @@ export function isMaskedConfigValue(value: string): boolean {
   return value.startsWith(MASK_PREFIX);
 }
 
+/** Endpoint settings → the saved secrets that get sent to that endpoint. */
+const ENDPOINT_SECRETS: Record<string, string[]> = {
+  seeapi_base_url: ['seeapi_api_key'],
+};
+
+const normalizeEndpoint = (value: string | undefined) =>
+  (value || '').trim().replace(/\/+$/, '');
+
+/**
+ * Throws when `changes` points an endpoint somewhere new but keeps the saved
+ * secret for it (left out or masked). Secrets are write-only in the UI; without
+ * this, anyone with settings.write could re-point an endpoint at their own
+ * server and have the next request (or a settings test) deliver the key there.
+ */
+export function assertEndpointSecretsResupplied(
+  changes: ConfigMap,
+  saved: ConfigMap
+) {
+  for (const [endpoint, secrets] of Object.entries(ENDPOINT_SECRETS)) {
+    const next = changes[endpoint];
+    if (typeof next !== 'string' || isMaskedConfigValue(next)) continue;
+    if (normalizeEndpoint(next) === normalizeEndpoint(saved[endpoint]))
+      continue;
+    for (const secret of secrets) {
+      const provided = changes[secret];
+      const reentered =
+        typeof provided === 'string' &&
+        provided !== '' &&
+        !isMaskedConfigValue(provided);
+      if (saved[secret] && !reentered)
+        throw new Error(`Changing ${endpoint} requires re-entering ${secret}`);
+    }
+  }
+}
+
 /**
  * Save multiple configs to database (upsert). Protected keys are silently
  * dropped — see PROTECTED_CONFIG_KEYS. Masked values round-tripped from the
@@ -144,6 +181,8 @@ export function isMaskedConfigValue(value: string): boolean {
  * encrypted at rest — see SECRET_SETTING_NAMES / SECRET_KEY_PATTERN.
  */
 export async function saveConfigs(configs: ConfigMap) {
+  configs = normalizeSeeApiConfigs(configs);
+  assertEndpointSecretsResupplied(configs, await getAllConfigs());
   const entries = await Promise.all(
     Object.entries(configs)
       .filter(
@@ -161,21 +200,15 @@ export async function saveConfigs(configs: ConfigMap) {
     return;
   }
 
-  await db().transaction(async (tx: any) => {
-    for (const [name, value] of entries) {
-      const [existing] = await tx
-        .select()
-        .from(config)
-        .where(eq(config.name, name))
-        .limit(1);
-
-      if (existing) {
-        await tx.update(config).set({ value }).where(eq(config.name, name));
-      } else {
-        await tx.insert(config).values({ name, value });
-      }
-    }
-  });
+  // Keep endpoint/key pairs together on D1 too, and avoid first-save races.
+  await atomic((q) =>
+    entries.map(([name, value]) =>
+      q
+        .insert(config)
+        .values({ name, value })
+        .onConflictDoUpdate({ target: config.name, set: { value } })
+    )
+  );
 
   // Invalidate cache
   cachedConfigs = null;

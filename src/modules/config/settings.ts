@@ -1,3 +1,5 @@
+import { seeApiSettingGroup, seeApiSettings } from '@/config/seeapi';
+
 /**
  * Settings definitions — tabs, groups, and fields.
  *
@@ -46,6 +48,7 @@ export function getSettingTabs(): SettingTab[] {
 
 export function getSettingGroups(): SettingGroup[] {
   return [
+    seeApiSettingGroup,
     // General
     {
       name: 'appinfo',
@@ -239,6 +242,7 @@ export function getSettingGroups(): SettingGroup[] {
 
 export function getSettings(): Setting[] {
   return [
+    ...seeApiSettings,
     // ─── General / App Info ──────────────────────────────────────────
     {
       name: 'app_name',

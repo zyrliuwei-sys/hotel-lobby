@@ -92,10 +92,11 @@ export function nsfwScreeningEnabled(configs: Configs) {
 }
 
 async function call(configs: Configs, path: string, init?: RequestInit) {
-  // Fixed host, no redirects: the key and visitors' content go nowhere else.
+  // Fixed host, redirects not followed: the key and visitors' content go nowhere else.
   const response = await fetch(`${SEEAPI_DEFAULT_BASE_URL}${path}`, {
     ...init,
-    redirect: 'error',
+    // Workers rejects 'error' before sending. A 3xx is not ok, so it still fails.
+    redirect: 'manual',
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: {
       Authorization: `Bearer ${configs.seeapi_api_key}`,

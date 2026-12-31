@@ -162,3 +162,20 @@ test('a video never inherits the verdict of the scene check', async () => {
   assert.equal(res.verdict, 'pending');
   assert.equal(calls[0].method, 'POST');
 });
+
+// Cloudflare Workers rejects this option before sending, which silently broke
+// every SeeAPI check in production while Node-based tests kept passing.
+test("no server request uses redirect: 'error'", async () => {
+  const { readdir, readFile } = await import('node:fs/promises');
+  const files = (await readdir('src', { recursive: true })).filter((file) =>
+    /\.tsx?$/.test(file)
+  );
+  assert.ok(files.length > 50);
+  for (const file of files) {
+    assert.doesNotMatch(
+      await readFile(`src/${file}`, 'utf8'),
+      /redirect:\s*['"]error['"],/,
+      file
+    );
+  }
+});

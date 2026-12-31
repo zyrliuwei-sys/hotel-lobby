@@ -29,7 +29,8 @@ export const Route = createFileRoute('/api/sintex-ai/download')({
           return respErr('Invalid video URL', { status: 400 });
         const upstream = await fetch(url, {
           signal: AbortSignal.timeout(30000),
-          redirect: 'error',
+          // Workers rejects 'error' before sending. A 3xx is not ok, so it still fails.
+          redirect: 'manual',
           headers: request.headers.has('range')
             ? { range: request.headers.get('range')! }
             : undefined,

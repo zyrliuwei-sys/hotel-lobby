@@ -24,7 +24,8 @@ export async function testSeeApiConnection(
     const response = await fetch(`${values.seeapi_base_url}/v1/credits`, {
       method: 'GET',
       headers: { Accept: 'application/json', Authorization: `Bearer ${key}` },
-      redirect: 'error',
+      // Workers rejects 'error' before sending. A 3xx is not ok, so it still fails.
+      redirect: 'manual',
       signal: AbortSignal.timeout(10_000),
     });
     // Provider error bodies can contain credentials or diagnostics. Never echo them.
